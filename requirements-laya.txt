@@ -1,0 +1,4 @@
+laya==0.4.17
+torch==2.15.0
+transformers==5.21.0
+huggingface-hub==2.3.0

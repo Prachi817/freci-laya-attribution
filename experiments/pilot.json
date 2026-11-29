@@ -1,0 +1,10 @@
+{
+  "seed": "freci-attribution-pilot-v1",
+  "test_topics": 5,
+  "windows_per_release_topic": 4,
+  "window_characters": {"en": 720, "ar": 690, "zh": 310},
+  "oracle_per_release_topic": 2,
+  "target_escalation_budget": 0.40,
+  "sweep_budgets": [0.20, 0.40, 0.60, 0.80],
+  "bootstrap_samples": 2000
+}
