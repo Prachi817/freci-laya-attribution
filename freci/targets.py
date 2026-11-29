@@ -6,8 +6,9 @@ Each allowed actor gets two questions: is it a responsibility target of this cla
 import argparse
 import copy
 import os
+import re
 from pathlib import Path
-from .common import OUT, WORK, digest, keyed, packed, rows, write
+from .common import DATA, EXP, OUT, WORK, digest, keyed, packed, read, rows, write
 from .decisions import cases_for
 from .evaluate import references
 from .extract import narrator_rule
@@ -32,7 +33,42 @@ QUESTIONS = {
 }
 
 
-def states(case):
+def train_actor_examples(k=2, cap=720):
+    """Worked per-actor answers for training-topic claims, with candidates built as in prepare.py."""
+    train = set(read(EXP / "published_topic_splits.json")["train"])
+    docs = {d["document_id"]: d for d in rows(DATA / "R1" / "documents.jsonl")}
+    targets = keyed(rows(DATA / "R1" / "targets.jsonl"), "target_id")
+    claims = [c for c in rows(DATA / "R1" / "causal_claims.jsonl") if docs[c["document_id"]]["topic_id"] in train]
+    out = []
+    for c in sorted(claims, key=lambda c: digest(["actor-examples-v1", c["claim_id"]])):
+        ts = [targets[i] for i in c["target_ids"]]
+        rel = c["relation"]
+        if c["issuer"]["name"] or not 2 <= len(ts) <= 3 or not rel["cause"]["trigger"] or not rel["effect"]["trigger"]:
+            continue
+        text = docs[c["document_id"]]["text"]
+        lo = min(rel[x]["trigger"]["start"] for x in ("cause", "effect"))
+        hi = max(rel[x]["trigger"]["end"] for x in ("cause", "effect"))
+        if hi - lo > cap // 2:
+            continue
+        a = max(0, lo - (cap - (hi - lo)) // 2)
+        evidence = text[a : a + cap]
+        names = {m["text"] for t in ts for m in t["entity"]["mentions"]}
+        names.update(re.findall(r"\b[A-Z][a-z]+(?: [A-Z][a-z]+){0,2}\b", evidence)[:3])
+        names = sorted(n for n in names if n and n in evidence)
+        if len(names) - len(ts) < 1:
+            continue
+        lines = ["Passage: " + " ".join(evidence.split()[1:-1])]
+        lines.append("Claim: " + packed({"cause": rel["cause"]["trigger"]["text"], "effect": rel["effect"]["trigger"]["text"], "issuer": "narrator"}))
+        for n in names:
+            hit = next((t for t in ts if any(m["text"] == n for m in t["entity"]["mentions"])), None)
+            lines.append(f"Actor: {n} -> " + (f"target, {hit['framing']}" if hit else "not_target"))
+        out.append("\n".join(lines))
+        if len(out) == k:
+            return out
+    raise ValueError("Not enough training examples")
+
+
+def states(case, examples=""):
     """One state per allowed actor; the directed pair and issuer stay fixed."""
     p = case["prediction"]
     claim = {
@@ -41,7 +77,7 @@ def states(case):
         "issuer": p["issuer"] or "narrator",
     }
     for name in case["candidate_names"]:
-        yield name, "\n".join(["Passage: " + case["evidence"], "Claim: " + packed(claim), "Actor: " + name, TASK])
+        yield name, examples + "\n".join(["Passage: " + case["evidence"], "Claim: " + packed(claim), "Actor: " + name, TASK])
 
 
 def laya_decider():
@@ -133,14 +169,20 @@ def score(cases, refs, finals):
     return round(f1(tp, fp, fn) or 0, 3), exact
 
 
-def run(port, split, thresholds):
+def run(port, split, thresholds, examples=False, limit=None):
     ws = keyed(rows(WORK / "oracle_inputs.jsonl"), "window_id")
     refs = references(ws, split)
     cases = [c for c in cases_for("oracle") if c["split"] == split and c["prediction"] is not None]
+    if limit:
+        # Fixed random subset, so a shorter run is a prefix of the full one.
+        cases = sorted(cases, key=lambda c: digest(["subset-v1", c["case_id"]]))[:limit]
     laya, large = laya_decider(), large_decider(port)
+    shown = ""
+    if examples:
+        shown = "Worked examples from other documents:\n\n" + "\n\n".join(train_actor_examples()) + "\n\nNow judge:\n"
     log = []
     for c in cases:
-        for name, state in states(c):
+        for name, state in states(c, shown):
             key = c["case_id"] + "|" + digest(name)
             log.append({"case_id": c["case_id"], "actor": name, "laya": laya(key, state), "large": large(key, state)})
     write(WORK / ("oracle_targets_" + split + ".jsonl"), log, lines=True)
@@ -178,5 +220,7 @@ if __name__ == "__main__":
     ap.add_argument("--port", type=int, default=18947)
     ap.add_argument("--split", choices=["dev", "test"], default="dev")
     ap.add_argument("--thresholds", type=float, nargs="*", default=[0.55, 0.65, 0.75])
+    ap.add_argument("--examples", action="store_true", help="show worked per-actor answers from training topics")
+    ap.add_argument("--limit", type=int, help="score a fixed random subset of this many claims")
     a = ap.parse_args()
-    run(a.port, a.split, a.thresholds)
+    run(a.port, a.split, a.thresholds, a.examples, a.limit)
