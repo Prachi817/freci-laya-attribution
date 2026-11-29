@@ -149,7 +149,7 @@ def prepare(data=DATA):
     test = sorted(published["test"], key=lambda t: digest([cfg["seed"], t]))[: cfg["test_topics"]]
     active = {t: split[t] for t in published["dev"] + test}
     docs, checks = check_groups(data, split)
-    actual = [w for v in VERSIONS for w in raw_passages(v, docs[v], active, cfg)]
+    actual = [w for v in cfg.get("releases", VERSIONS) for w in raw_passages(v, docs[v], active, cfg)]
     lexicons = train_lexicons(data, docs, split)
     for w in actual:
         w["event_candidates"] = detect(w["evidence"], w["language"], lexicons)
@@ -203,7 +203,7 @@ def prepare(data=DATA):
             t = topic(d["topic_id"])
             if split[t] == "train":
                 inspections.append((digest([cfg["seed"], v, c["claim_id"]]), v, d, c, ts))
-            if t in active and (v == "R1" or d["text_language"] != "en"):
+            if t in active and v in cfg.get("releases", VERSIONS) and (v == "R1" or d["text_language"] != "en"):
                 eligible[t].append((c, ts, ref, d, triggers))
         for t, candidates in eligible.items():
             candidates.sort(key=lambda x: digest([cfg["seed"], v, x[0]["claim_id"]]))

@@ -112,7 +112,7 @@ def prepare():
         pool = defaultdict(list)
         for c in source:
             d = ds[c["document_id"]]
-            if d["topic_id"] not in groups or (v == "R3" and d["text_language"] == "en"):
+            if d["topic_id"] not in groups or v not in cfg.get("releases", VERSIONS) or (v == "R3" and d["text_language"] == "en"):
                 continue
             ts = [lookup[i] for i in c["target_ids"]]
             ref = reference(c, ts)

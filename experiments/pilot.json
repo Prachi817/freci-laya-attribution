@@ -1,5 +1,6 @@
 {
   "seed": "freci-attribution-pilot-v1",
+  "releases": ["R1"],
   "test_topics": 5,
   "windows_per_release_topic": 4,
   "window_characters": {"en": 720, "ar": 690, "zh": 310},
