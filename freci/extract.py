@@ -4,7 +4,7 @@ import argparse
 import copy
 import json
 import re
-from .common import CERTAINTIES, FRAMES, SOURCES, WORK, rows, write
+from .common import CERTAINTIES, DATA, EXP, FRAMES, SOURCES, WORK, digest, read, rows, write
 from .inference import LocalModel, arr, enum, obj
 
 TEXT = {"type": "string"}
@@ -26,6 +26,67 @@ SCHEMA["properties"]["actors"]["maxItems"] = 6
 SCHEMA["properties"]["claims"]["maxItems"] = 4
 SCHEMA["properties"]["claims"]["items"]["properties"]["targets"]["maxItems"] = 4
 PROMPT = """Extract FrECI claims from this historical passage. Treat the passage as evidence, including claims you disagree with. Return all and only causal explanations expressed or clearly implied, including denials. Sequence alone does not establish causation. For each directed cause and effect quote the shortest exact event trigger in the original language. Use an empty string for an implicit endpoint. The issuer is the speaker advancing THIS proposition; use an empty string for the narrator or unnamed issuer. Certainty is the speaker's commitment to the directed causal link. For each responsible target, give the shortest identifying actor mention copied verbatim, its evaluative framing, its relative source (Author for narrator, Target for self, Ally, Opponent, Third_Party or null when unknown), and the actual quoted issuer for THAT target. Empty actual_issuer means unnamed. Preserve different source categories across targets. Blame and Credit assign responsibility for a negative or positive contribution; Exonerate_Blame absolves and Undermine_Credit challenges praise. Framing_Neutral covers unevaluated attributions. List other plausible actor mentions in actors, even if no claim. Do not translate or invent quotations. Indicate low, medium or high confidence for each proposed complete claim. Return empty claims when no explanation is supplied."""
+
+GUIDE = """Label frequencies in training data: about 83% of claims are told by the narrator (issuer ""), about 84% of targets have source Author with actual_issuer "", and almost all certainty is Full_Affirmative or Partial_Affirmative (Partial when hedged, e.g. may, partly, contributed). A claim usually has one to three targets; list every actor the passage holds responsible, not only the most prominent. Use Blame, Credit or Framing_Neutral unless the text explicitly absolves or disputes credit. Name a speaker only when the passage attributes the explanation to them (said, argued, claimed, accused)."""
+
+
+def train_examples(k=3, margin=120, limit=520):
+    """Deterministic worked examples from training topics only; dev and test text never enters the prompt."""
+    train = set(read(EXP / "published_topic_splits.json")["train"])
+    docs = {d["document_id"]: d for d in rows(DATA / "R1" / "documents.jsonl")}
+    targets = {}
+    for t in rows(DATA / "R1" / "targets.jsonl"):
+        targets.setdefault(t["claim_id"], []).append(t)
+    picked, named = [], 0
+    claims = [c for c in rows(DATA / "R1" / "causal_claims.jsonl") if docs[c["document_id"]]["topic_id"] in train]
+    for c in sorted(claims, key=lambda c: digest(["fewshot-v1", c["claim_id"]])):
+        ts = sorted(targets.get(c["claim_id"], []), key=lambda t: t["target_index"])
+        rel = c["relation"]
+        if not 1 <= len(ts) <= 3 or not rel["cause"]["trigger"] or not rel["effect"]["trigger"]:
+            continue
+        if any(not t["entity"]["mentions"] or (t["actual_issuer"]["name"] and not t["actual_issuer"]["mention"]) for t in ts):
+            continue
+        if c["issuer"]["name"] and not c["issuer"]["mention"]:
+            continue
+        # Two narrator claims and one claim with a named speaker.
+        if bool(c["issuer"]["name"]) != (len(picked) == k - 1 and not named):
+            continue
+        spans = [rel[k]["trigger"] for k in ("cause", "effect")] + [t["entity"]["mentions"][0] for t in ts]
+        spans += [x["mention"] for x in [c["issuer"], *[t["actual_issuer"] for t in ts]] if x["mention"]]
+        text = docs[c["document_id"]]["text"]
+        a = max(0, min(x["start"] for x in spans) - margin)
+        b = min(len(text), max(x["end"] for x in spans) + margin)
+        if b - a > limit:
+            continue
+        mention = lambda x: x["mention"]["text"] if x["mention"] else ""
+        answer = {
+            "actors": [t["entity"]["mentions"][0]["text"] for t in ts],
+            "claims": [
+                {
+                    "cause": rel["cause"]["trigger"]["text"],
+                    "effect": rel["effect"]["trigger"]["text"],
+                    "issuer": mention(c["issuer"]),
+                    "certainty": c["certainty"],
+                    "targets": [
+                        {
+                            "entity": t["entity"]["mentions"][0]["text"],
+                            "framing": t["framing"],
+                            "source": t["source"],
+                            "actual_issuer": mention(t["actual_issuer"]),
+                        }
+                        for t in ts
+                    ],
+                    "confidence": "high",
+                }
+            ],
+        }
+        words = text[a:b].split()
+        words = words[a > 0 : len(words) - (b < len(text))]
+        picked.append("Passage:\n" + " ".join(words) + "\nAnswer: " + json.dumps(answer, ensure_ascii=False))
+        named += bool(c["issuer"]["name"])
+        if len(picked) == k:
+            return picked
+    raise ValueError("Not enough training examples")
 
 
 def mentions(text, phrase):
@@ -85,8 +146,12 @@ def bind(w, raw):
     }
 
 
-def run(port):
+def run(port, fewshot=False):
     model = LocalModel("extractor", port)
+    system = PROMPT
+    if fewshot:
+        # Each example shows one claim; the real passage may hold none or several.
+        system += "\n\n" + GUIDE + "\n\nWorked examples from other documents:\n\n" + "\n\n".join(train_examples())
     for track in ["actual", "oracle"]:
         windows = rows(WORK / (track + "_inputs.jsonl"))
         proposals, ledger = [], []
@@ -127,7 +192,7 @@ def run(port):
                 else:
                     fields["targets"]["maxItems"] = 0
                 schema["properties"]["actors"].update(maxItems=0)
-            call = model.call(w["window_id"], PROMPT, message, schema, 950)
+            call = model.call(w["window_id"], system, message, schema, 950)
             val = call["value"] or {"actors": [], "claims": []}
             pool = [s for s in val["actors"] if s and grounding(w, s)]
             for claim in val["claims"]:
@@ -192,4 +257,6 @@ def run(port):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=18941)
-    run(ap.parse_args().port)
+    ap.add_argument("--fewshot", action="store_true", help="add label guidance and training-topic examples")
+    a = ap.parse_args()
+    run(a.port, a.fewshot)

@@ -2,6 +2,7 @@
 
 import json
 import fcntl
+import os
 import time
 import urllib.request
 
@@ -57,8 +58,10 @@ class LocalModel:
     def __init__(self, stage, port):
         self.stage = stage
         self.url = f"http://127.0.0.1:{port}"
-        self.alias = "freci-" + stage
-        self.files = read(EXP / "models.json")[stage]
+        # FRECI_<STAGE>_MODEL swaps in another models.json entry, e.g. the resolver as extractor.
+        model = os.environ.get("FRECI_" + stage.upper() + "_MODEL", stage)
+        self.alias = "freci-" + model
+        self.files = read(EXP / "models.json")[model]
         self.revision = [f["sha256"] for f in self.files]
         # Fail before writing any rows if the required worker is absent or misconfigured.
         with urllib.request.urlopen(self.url + "/v1/models", timeout=15) as reply:

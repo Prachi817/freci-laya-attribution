@@ -2,7 +2,7 @@
   "seed": "freci-attribution-pilot-v1",
   "releases": ["R1"],
   "test_topics": 5,
-  "windows_per_release_topic": 4,
+  "windows_per_release_topic": 8,
   "window_characters": {"en": 720, "ar": 690, "zh": 310},
   "oracle_per_release_topic": 2,
   "target_escalation_budget": 0.40,
