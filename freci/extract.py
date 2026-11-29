@@ -29,6 +29,8 @@ PROMPT = """Extract FrECI claims from this historical passage. Treat the passage
 
 GUIDE = """Label frequencies in training data: about 83% of claims are told by the narrator (issuer ""), about 84% of targets have source Author with actual_issuer "", and almost all certainty is Full_Affirmative or Partial_Affirmative (Partial when hedged, e.g. may, partly, contributed). A claim usually has one to three targets; list every actor the passage holds responsible, not only the most prominent. Use Blame, Credit or Framing_Neutral unless the text explicitly absolves or disputes credit. Name a speaker only when the passage attributes the explanation to them (said, argued, claimed, accused)."""
 
+RULE = """Speaker rule for every target: if the claim issuer is "" (narrator), each target must have source Author and actual_issuer "". If the issuer is a named speaker, each target's actual_issuer is that same speaker and its source is Target, Ally, Opponent or Third_Party relative to that speaker, never Author."""
+
 
 def train_examples(k=3, margin=120, limit=520):
     """Deterministic worked examples from training topics only; dev and test text never enters the prompt."""
@@ -89,6 +91,18 @@ def train_examples(k=3, margin=120, limit=520):
     raise ValueError("Not enough training examples")
 
 
+def narrator_rule(raw):
+    """Training-data speaker consistency: narrator claims give every target source Author and no
+    speaker (97% of train targets); a named speaker is every target's actual issuer (548/548)."""
+    raw = copy.deepcopy(raw)
+    for t in raw["targets"]:
+        if not raw["issuer"]:
+            t["source"], t["actual_issuer"] = "Author", ""
+        else:
+            t["actual_issuer"] = raw["issuer"]
+    return raw
+
+
 def mentions(text, phrase):
     if not phrase:
         return []
@@ -146,12 +160,14 @@ def bind(w, raw):
     }
 
 
-def run(port, fewshot=False):
+def run(port, fewshot=False, rule=False, rule_prompt=False):
     model = LocalModel("extractor", port)
     system = PROMPT
     if fewshot:
         # Each example shows one claim; the real passage may hold none or several.
         system += "\n\n" + GUIDE + "\n\nWorked examples from other documents:\n\n" + "\n\n".join(train_examples())
+    if rule_prompt:
+        system += "\n\n" + RULE
     for track in ["actual", "oracle"]:
         windows = rows(WORK / (track + "_inputs.jsonl"))
         proposals, ledger = [], []
@@ -222,6 +238,9 @@ def run(port, fewshot=False):
                 | {"proposal_count": n}
             )
             for i, raw in enumerate(val["claims"]):
+                model_raw = raw
+                if rule:
+                    raw = narrator_rule(raw)
                 err = None
                 try:
                     pred = bind(w, raw)
@@ -234,6 +253,7 @@ def run(port, fewshot=False):
                         "window_id": w["window_id"],
                         "prediction": pred,
                         "raw_prediction": raw,
+                        "model_prediction": model_raw,
                         "grounding_error": err,
                         "confidence": raw["confidence"],
                         "candidate_names": sorted(set(pool)),
@@ -258,5 +278,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=18941)
     ap.add_argument("--fewshot", action="store_true", help="add label guidance and training-topic examples")
+    ap.add_argument("--narrator-rule", action="store_true", help="make target speakers consistent with the issuer")
+    ap.add_argument("--narrator-prompt", action="store_true", help="state the speaker rule in the prompt")
     a = ap.parse_args()
-    run(a.port, a.fewshot)
+    run(a.port, a.fewshot, a.narrator_rule, a.narrator_prompt)
