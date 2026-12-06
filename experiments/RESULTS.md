@@ -47,8 +47,23 @@ Worked actor examples, dev, 25 claims, 124 actors:
 
 Examples help the 7B (framing 8 vs 4 correct) but make Laya pick no targets and run 4x slower.
 
-## 3. Not finished
+## 3. Locked test, larger set (2026-12-06)
 
-- Locked test of the config above on oracle15 (15 oracle claims per topic, first 80 test claims). Extraction finished (202 oracle claims, 120 raw passages); the target-decision step never started and was stopped.
-  To run it: `FRECI_WORK=runs/oracle15/work FRECI_RESULTS=runs/oracle15/results python -m freci.targets --split test --examples large --thresholds 0.6 --limit 80`
-- fsrule15_w8 earlier 10-claim test (Laya 0.129, 7B 0.061) did not confirm its dev gain; treat section 2 as preliminary.
+oracle15 (15 oracle claims per topic), fixed subset of 80 test claims, 395 actors, 178 gold targets. Config locked on dev: Laya without examples, 7B with examples, threshold 0.6.
+Command: `FRECI_WORK=runs/oracle15/work FRECI_RESULTS=runs/oracle15/results python -m freci.targets --split test --examples large --thresholds 0.6 --limit 80`
+
+| Arm | Target F1 | Correct / predicted | Complete | To 7B | Seconds |
+|---|---|---|---|---|---|
+| Extractor | 0.087 | 15 / 168 | 1/80 | 0 | 0 |
+| Laya only | 0.057 | 7 / 66 | 2/80 | 0 | 331 |
+| 7B only | 0.128 | 17 / 87 | 7/80 | 395 | 3587 |
+| Laya router @0.6 | 0.081 | 9 / 45 | 5/80 | 144 | 1657 |
+
+Bootstrap over claims, 2000 resamples, 95% CI:
+- router - 7B: -0.048 [-0.099, -0.004]
+- router - extractor: -0.006 [-0.070, +0.055]
+- 7B - extractor: +0.042 [-0.035, +0.119]
+- router - Laya: +0.023 [-0.027, +0.075]
+
+The router gain from section 2 does not hold: on this larger test the router is worse than the 7B alone, and no arm is clearly better than the extractor.
+Every arm selects too few targets (at most 87 predicted for 178 gold). The 10-claim fsrule15_w8 test (Laya 0.129, 7B 0.061) also did not confirm its dev gain.
