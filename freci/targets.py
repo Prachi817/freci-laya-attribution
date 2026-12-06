@@ -68,7 +68,7 @@ def train_actor_examples(k=2, cap=720):
     raise ValueError("Not enough training examples")
 
 
-def states(case, examples=""):
+def states(case):
     """One state per allowed actor; the directed pair and issuer stay fixed."""
     p = case["prediction"]
     claim = {
@@ -77,7 +77,7 @@ def states(case, examples=""):
         "issuer": p["issuer"] or "narrator",
     }
     for name in case["candidate_names"]:
-        yield name, examples + "\n".join(["Passage: " + case["evidence"], "Claim: " + packed(claim), "Actor: " + name, TASK])
+        yield name, "\n".join(["Passage: " + case["evidence"], "Claim: " + packed(claim), "Actor: " + name, TASK])
 
 
 def laya_decider():
@@ -169,7 +169,7 @@ def score(cases, refs, finals):
     return round(f1(tp, fp, fn) or 0, 3), exact
 
 
-def run(port, split, thresholds, examples=False, limit=None):
+def run(port, split, thresholds, examples="none", limit=None):
     ws = keyed(rows(WORK / "oracle_inputs.jsonl"), "window_id")
     refs = references(ws, split)
     cases = [c for c in cases_for("oracle") if c["split"] == split and c["prediction"] is not None]
@@ -178,13 +178,21 @@ def run(port, split, thresholds, examples=False, limit=None):
         cases = sorted(cases, key=lambda c: digest(["subset-v1", c["case_id"]]))[:limit]
     laya, large = laya_decider(), large_decider(port)
     shown = ""
-    if examples:
+    if examples != "none":
         shown = "Worked examples from other documents:\n\n" + "\n\n".join(train_actor_examples()) + "\n\nNow judge:\n"
     log = []
     for c in cases:
-        for name, state in states(c, shown):
+        for name, state in states(c):
             key = c["case_id"] + "|" + digest(name)
-            log.append({"case_id": c["case_id"], "actor": name, "laya": laya(key, state), "large": large(key, state)})
+            # Examples go to the large model only, or to both models.
+            log.append(
+                {
+                    "case_id": c["case_id"],
+                    "actor": name,
+                    "laya": laya(key, shown + state if examples == "both" else state),
+                    "large": large(key, shown + state),
+                }
+            )
     write(WORK / ("oracle_targets_" + split + ".jsonl"), log, lines=True)
 
     def arm(route):
@@ -220,7 +228,7 @@ if __name__ == "__main__":
     ap.add_argument("--port", type=int, default=18947)
     ap.add_argument("--split", choices=["dev", "test"], default="dev")
     ap.add_argument("--thresholds", type=float, nargs="*", default=[0.55, 0.65, 0.75])
-    ap.add_argument("--examples", action="store_true", help="show worked per-actor answers from training topics")
+    ap.add_argument("--examples", choices=["none", "large", "both"], default="none", help="who sees worked per-actor answers from training topics")
     ap.add_argument("--limit", type=int, help="score a fixed random subset of this many claims")
     a = ap.parse_args()
     run(a.port, a.split, a.thresholds, a.examples, a.limit)
