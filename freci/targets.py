@@ -85,7 +85,12 @@ def laya_decider():
     from .verify import LAYA_REV, laya_predictor
     import laya
 
-    laya_predictor()  # Verifies the checkpoint and records the environment.
+    if "FRECI_LAYA" in os.environ:
+        import torch
+
+        torch.set_num_threads(4)  # A fine-tuned checkpoint cannot match the frozen hashes.
+    else:
+        laya_predictor()  # Verifies the checkpoint and records the environment.
     path = Path(
         os.environ.get(
             "FRECI_LAYA",
@@ -106,7 +111,9 @@ def laya_decider():
                 "input_tokens": res["usage"].get("input_tokens")
             }
 
-        c = run_cached("laya_targets2", key, [LAYA_REV, state, heads], generate)
+        # A fine-tuned checkpoint (FRECI_LAYA) gets its own cache entries.
+        ident = [LAYA_REV, state, heads] + ([str(path)] if "FRECI_LAYA" in os.environ else [])
+        c = run_cached("laya_targets2", key, ident, generate)
         return {
             "target": c["target"]["choice"] == "target",
             "confidence": max(c["target"]["probabilities"].values()),

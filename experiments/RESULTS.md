@@ -167,3 +167,44 @@ The project set out to show that a lightweight verifier can decide which claims 
 | 4. Does verification preserve correct claims rather than dropping hard ones? | The best arm finds more correct targets (57 vs 23 of 276) by predicting more (370 vs 103), so precision falls (15% vs 22%) while recall rises. Repair versus damage on full claims was not measured. |
 
 Separating missing candidates from wrong decisions, the proposal's suggested first step, held up: 55 of 57 dev gold actors were in the candidate list, so the loss came from decisions, mostly framing.
+
+## 8. Fine-tuned Laya
+
+Section 6 showed Laya's loss is framing. We fine-tuned it on per-actor target and framing answers from the 36 train topics only (6950 actors, 2988 targets), in the same prompt format it sees at test time. Four train topics were held out for the trainer's own check (610 actors). Training: laya 0.4.17 `laya-train`, 4 epochs, soft-ce loss, shuffled options, max length 320, batch 2 x 32 accumulation, about 3.3 h on an M-series GPU (MPS).
+
+Build and train:
+
+    FRECI_WORK=$PWD/runs/laya_ft/work python -m freci.finetune
+    laya-train --data runs/laya_ft/work/laya_train.jsonl --eval runs/laya_ft/work/laya_heldout.jsonl --base <laya multilingual dir> --out runs/laya_ft/ckpt --device mps --max-len 320 --head-max-len 384 --micro-batch 2 --grad-accum 32 --loss soft-ce --shuffle-options
+
+Evaluate with `FRECI_LAYA=runs/laya_ft/ckpt`; the tuned model gets its own cache entries.
+
+Held-out train topics (880 answers): accuracy 0.456 -> 0.813, calibration error 0.117 -> 0.030.
+
+Dev (25 claims), used to lock the setting before any test run: tuned Laya alone 0.336, 7B alone 0.125, 7B yes or tuned Laya >= 0.35 with 7B framing 0.256. Adding the 7B now hurts, so the locked setting is tuned Laya alone.
+
+Test, the same 120 locked claims as sections 5 and 6:
+
+| Arm | Target F1 | Correct / predicted |
+|---|---|---|
+| Extractor | 0.109 | 28 / 240 |
+| 7B only | 0.121 | 23 / 103 |
+| Base Laya | 0.055 | 10 / 87 |
+| 7B yes or base Laya >= 0.35 (section 5 best) | 0.176 | 57 / 370 |
+| 7B yes or tuned Laya >= 0.35 | 0.270 | 78 / 302 |
+| Tuned Laya alone | 0.328 | 89 / 267 |
+
+Paired bootstrap, 2000 resamples:
+
+- Tuned Laya - 7B: +0.206 [+0.133, +0.280]
+- Tuned Laya - base Laya: +0.273 [+0.199, +0.350]
+- Tuned Laya - section 5 best: +0.151 [+0.092, +0.214]
+- Tuned Laya - extractor: +0.219 [+0.140, +0.300]
+
+Cost: tuned Laya took 315 s on CPU for the 602 actors, against 5815 s for the 7B, about 18 times less. Complete claims (all 200 test claims, gold cause-effect pair given): tuned Laya 29, 7B 10.
+
+On selected actors the tuned model no longer collapses to Neutral: Neutral 104, Credit 70, Blame 59, Exonerate_Blame 22, Undermine_Credit 12.
+
+Caveats: these 120 test claims were already scored in sections 5 and 6, so they are not new. The setting was locked on dev before the test run (runs/laya_ft/LOCKED.md), and the training data comes only from train topics, which do not overlap dev or test topics. This is one training run with one seed. It is still the oracle track: complete-claim F1 on raw text is unchanged, because the 1.5B extractor still rarely finds the gold pair.
+
+This changes the answers to research questions 1 to 3 in section 7. A fine-tuned verifier on its own beats the 7B on target decisions, at a fraction of its time.
