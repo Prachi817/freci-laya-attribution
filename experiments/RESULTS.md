@@ -103,3 +103,39 @@ Bootstrap over claims, 2000 resamples, 95% CI:
 - 7B or Laya - extractor: +0.044 [-0.027, +0.114]
 
 Both new arms rank above every earlier arm on test, as on dev, and find about twice as many correct targets as the 7B alone. No difference is significant. Laya + framing costs 70% of the 7B-only time.
+
+## 5. Fresh test claims (2026-12-06)
+
+runs/oracle20: prepare with 20 oracle claims per topic (pilot.json set to 20 only for this step). The 202 oracle15 claims are unchanged and 65 are added, 50 of them test. Same locked config as section 4, nothing re-tuned.
+
+50 new test claims, 251 actors, 118 gold targets:
+
+| Arm | Target F1 | Correct / predicted |
+|---|---|---|
+| Extractor | 0.091 | 10 / 101 |
+| Laya only | 0.054 | 4 / 29 |
+| 7B only | 0.118 | 9 / 35 |
+| Laya router @0.6 | 0.059 | 4 / 18 |
+| Laya >= 0.35 + 7B framing | 0.126 | 15 / 120 |
+| 7B yes or Laya >= 0.35 | 0.193 | 25 / 141 |
+
+Bootstrap, 2000 resamples, 95% CI:
+- 7B or Laya - 7B: +0.075 [+0.009, +0.145]
+- 7B or Laya - extractor: +0.102 [+0.012, +0.199]
+- Laya + framing - 7B: +0.008 [-0.074, +0.097]
+
+All 120 claims tested with the locked config (section 4's 70 + these 50), 602 actors, 276 gold targets:
+
+| Arm | Target F1 | Correct / predicted |
+|---|---|---|
+| Extractor | 0.109 | 28 / 240 |
+| 7B only | 0.121 | 23 / 103 |
+| Laya >= 0.35 + 7B framing | 0.136 | 41 / 327 |
+| 7B yes or Laya >= 0.35 | 0.176 | 57 / 370 |
+
+- 7B or Laya - 7B: +0.055 [+0.013, +0.099]
+- 7B or Laya - extractor: +0.068 [+0.011, +0.124]
+- Laya + framing - 7B: +0.015 [-0.035, +0.065]
+- Laya + framing - extractor: +0.027 [-0.027, +0.082]
+
+Selecting with 7B yes or Laya >= 0.35 and asking the 7B for framing is the first setup that is clearly better than both the 7B alone and the extractor. It costs more than the 7B alone (it adds the framing calls). The cheaper Laya + framing arm is not clearly better. Complete-claim F1 is still near 0 (3 of 200).
