@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+<rect width="1600" height="900" fill="#fcfcfb"/>
+<text x="80" y="100" font-size="44" font-weight="700" fill="#0b0b0b">Wider selection + 7B framing gives the best target F1</text>
+<text x="80" y="150" font-size="26" fill="#52514e">Target F1 on 120 held-out test claims, dot = score, line = 95% bootstrap interval. Settings locked on dev.</text>
+<line x1="640.0" y1="200" x2="640.0" y2="760" stroke="#e6e5e0" stroke-width="1.5"/>
+<text x="640.0" y="798" font-size="22" fill="#7a7974" text-anchor="middle">0.00</text>
+<line x1="808.0" y1="200" x2="808.0" y2="760" stroke="#e6e5e0" stroke-width="1.5"/>
+<text x="808.0" y="798" font-size="22" fill="#7a7974" text-anchor="middle">0.05</text>
+<line x1="976.0" y1="200" x2="976.0" y2="760" stroke="#e6e5e0" stroke-width="1.5"/>
+<text x="976.0" y="798" font-size="22" fill="#7a7974" text-anchor="middle">0.10</text>
+<line x1="1144.0" y1="200" x2="1144.0" y2="760" stroke="#e6e5e0" stroke-width="1.5"/>
+<text x="1144.0" y="798" font-size="22" fill="#7a7974" text-anchor="middle">0.15</text>
+<line x1="1312.0" y1="200" x2="1312.0" y2="760" stroke="#e6e5e0" stroke-width="1.5"/>
+<text x="1312.0" y="798" font-size="22" fill="#7a7974" text-anchor="middle">0.20</text>
+<line x1="1480.0" y1="200" x2="1480.0" y2="760" stroke="#e6e5e0" stroke-width="1.5"/>
+<text x="1480.0" y="798" font-size="22" fill="#7a7974" text-anchor="middle">0.25</text>
+<text x="1060.0" y="836" font-size="22" fill="#7a7974" text-anchor="middle">Target F1 (actor, framing, source and speaker all right)</text>
+<line x1="1047.904" y1="200" x2="1047.904" y2="760" stroke="#52514e" stroke-width="2" stroke-dasharray="6 6"/>
+<text x="610" y="258" font-size="26" font-weight="700" fill="#0b0b0b" text-anchor="end">7B yes or Laya ≥ 0.35, 7B framing</text>
+<line x1="1078.144" y1="250" x2="1398.016" y2="250" stroke="#2a78d6" stroke-width="4" stroke-linecap="round"/>
+<line x1="1078.144" y1="238" x2="1078.144" y2="262" stroke="#2a78d6" stroke-width="4" stroke-linecap="round"/>
+<line x1="1398.016" y1="238" x2="1398.016" y2="262" stroke="#2a78d6" stroke-width="4" stroke-linecap="round"/>
+<circle cx="1233.04" cy="250" r="11" fill="#2a78d6" stroke="#fcfcfb" stroke-width="3"/>
+<text x="1418.016" y="259" font-size="26" font-weight="700" fill="#0b0b0b">0.176</text>
+<text x="610" y="350" font-size="26" font-weight="400" fill="#0b0b0b" text-anchor="end">Laya ≥ 0.35, 7B framing</text>
+<line x1="945.424" y1="342" x2="1262.272" y2="342" stroke="#2a78d6" stroke-width="4" stroke-linecap="round"/>
+<line x1="945.424" y1="330" x2="945.424" y2="354" stroke="#2a78d6" stroke-width="4" stroke-linecap="round"/>
+<line x1="1262.272" y1="330" x2="1262.272" y2="354" stroke="#2a78d6" stroke-width="4" stroke-linecap="round"/>
+<circle cx="1096.96" cy="342" r="11" fill="#2a78d6" stroke="#fcfcfb" stroke-width="3"/>
+<text x="1282.272" y="351" font-size="26" font-weight="400" fill="#0b0b0b">0.136</text>
+<text x="610" y="442" font-size="26" font-weight="400" fill="#0b0b0b" text-anchor="end">7B only (baseline)</text>
+<line x1="899.728" y1="434" x2="1200.112" y2="434" stroke="#8a8984" stroke-width="4" stroke-linecap="round"/>
+<line x1="899.728" y1="422" x2="899.728" y2="446" stroke="#8a8984" stroke-width="4" stroke-linecap="round"/>
+<line x1="1200.112" y1="422" x2="1200.112" y2="446" stroke="#8a8984" stroke-width="4" stroke-linecap="round"/>
+<circle cx="1047.904" cy="434" r="11" fill="#8a8984" stroke="#fcfcfb" stroke-width="3"/>
+<text x="1220.112" y="443" font-size="26" font-weight="400" fill="#0b0b0b">0.121</text>
+<text x="610" y="534" font-size="26" font-weight="400" fill="#0b0b0b" text-anchor="end">Extractor only (baseline)</text>
+<line x1="875.2" y1="526" x2="1144.0" y2="526" stroke="#8a8984" stroke-width="4" stroke-linecap="round"/>
+<line x1="875.2" y1="514" x2="875.2" y2="538" stroke="#8a8984" stroke-width="4" stroke-linecap="round"/>
+<line x1="1144.0" y1="514" x2="1144.0" y2="538" stroke="#8a8984" stroke-width="4" stroke-linecap="round"/>
+<circle cx="1004.56" cy="526" r="11" fill="#8a8984" stroke="#fcfcfb" stroke-width="3"/>
+<text x="1164.0" y="535" font-size="26" font-weight="400" fill="#0b0b0b">0.109</text>
+<text x="610" y="626" font-size="26" font-weight="400" fill="#0b0b0b" text-anchor="end">Laya routes to 7B below 0.6</text>
+<line x1="775.408" y1="618" x2="1077.808" y2="618" stroke="#8a8984" stroke-width="4" stroke-linecap="round"/>
+<line x1="775.408" y1="606" x2="775.408" y2="630" stroke="#8a8984" stroke-width="4" stroke-linecap="round"/>
+<line x1="1077.808" y1="606" x2="1077.808" y2="630" stroke="#8a8984" stroke-width="4" stroke-linecap="round"/>
+<circle cx="919.2159999999999" cy="618" r="11" fill="#8a8984" stroke="#fcfcfb" stroke-width="3"/>
+<text x="1097.808" y="627" font-size="26" font-weight="400" fill="#0b0b0b">0.083</text>
+<text x="610" y="718" font-size="26" font-weight="400" fill="#0b0b0b" text-anchor="end">Laya only</text>
+<line x1="731.392" y1="710" x2="934.336" y2="710" stroke="#8a8984" stroke-width="4" stroke-linecap="round"/>
+<line x1="731.392" y1="698" x2="731.392" y2="722" stroke="#8a8984" stroke-width="4" stroke-linecap="round"/>
+<line x1="934.336" y1="698" x2="934.336" y2="722" stroke="#8a8984" stroke-width="4" stroke-linecap="round"/>
+<circle cx="825.136" cy="710" r="11" fill="#8a8984" stroke="#fcfcfb" stroke-width="3"/>
+<text x="954.336" y="719" font-size="26" font-weight="400" fill="#0b0b0b">0.055</text>
+<text x="80" y="878" font-size="22" fill="#52514e">Paired difference, best setup minus 7B only: +0.055 [+0.013, +0.099]; minus extractor: +0.068 [+0.011, +0.124]. Blue = new setups, gray = baselines.</text>
+</svg>
