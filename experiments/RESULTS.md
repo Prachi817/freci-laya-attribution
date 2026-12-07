@@ -205,6 +205,8 @@ Cost: tuned Laya took 315 s on CPU for the 602 actors, against 5815 s for the 7B
 
 On selected actors the tuned model no longer collapses to Neutral: Neutral 104, Credit 70, Blame 59, Exonerate_Blame 22, Undermine_Credit 12.
 
-Caveats: these 120 test claims were already scored in sections 5 and 6, so they are not new. The setting was locked on dev before the test run (runs/laya_ft/LOCKED.md), and the training data comes only from train topics, which do not overlap dev or test topics. This is one training run with one seed. It is still the oracle track: complete-claim F1 on raw text is unchanged, because the 1.5B extractor still rarely finds the gold pair.
+Second seed: the same training with `--seed 1` gives held-out accuracy 0.818 (seed 0: 0.813), dev 0.294 (seed 0: 0.336) and test 0.346 (95 / 273 correct). Seed 1 - 7B: +0.225 [+0.153, +0.295]; seed 1 - seed 0: +0.018 [-0.023, +0.061], so the two runs agree.
+
+Caveats: these 120 test claims were already scored in sections 5 and 6, so they are not new. The setting was locked on dev before the test run (runs/laya_ft/LOCKED.md), and the training data comes only from train topics, which do not overlap dev or test topics. Two seeds is still a small sample of training runs. It is still the oracle track: complete-claim F1 on raw text is unchanged, because the 1.5B extractor still rarely finds the gold pair.
 
 This changes the answers to research questions 1 to 3 in section 7. A fine-tuned verifier on its own beats the 7B on target decisions, at a fraction of its time.
