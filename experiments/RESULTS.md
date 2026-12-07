@@ -103,3 +103,67 @@ Bootstrap over claims, 2000 resamples, 95% CI:
 - 7B or Laya - extractor: +0.044 [-0.027, +0.114]
 
 Both new arms rank above every earlier arm on test, as on dev, and find about twice as many correct targets as the 7B alone. No difference is significant. Laya + framing costs 70% of the 7B-only time.
+
+## 5. Fresh test claims (2026-12-06)
+
+runs/oracle20: prepare with 20 oracle claims per topic (pilot.json set to 20 only for this step). The 202 oracle15 claims are unchanged and 65 are added, 50 of them test. Same locked config as section 4, nothing re-tuned.
+
+50 new test claims, 251 actors, 118 gold targets:
+
+| Arm | Target F1 | Correct / predicted |
+|---|---|---|
+| Extractor | 0.091 | 10 / 101 |
+| Laya only | 0.054 | 4 / 29 |
+| 7B only | 0.118 | 9 / 35 |
+| Laya router @0.6 | 0.059 | 4 / 18 |
+| Laya >= 0.35 + 7B framing | 0.126 | 15 / 120 |
+| 7B yes or Laya >= 0.35 | 0.193 | 25 / 141 |
+
+Bootstrap, 2000 resamples, 95% CI:
+- 7B or Laya - 7B: +0.075 [+0.009, +0.145]
+- 7B or Laya - extractor: +0.102 [+0.012, +0.199]
+- Laya + framing - 7B: +0.008 [-0.074, +0.097]
+
+All 120 claims tested with the locked config (section 4's 70 + these 50), 602 actors, 276 gold targets:
+
+| Arm | Target F1 | Correct / predicted |
+|---|---|---|
+| Extractor | 0.109 | 28 / 240 |
+| 7B only | 0.121 | 23 / 103 |
+| Laya >= 0.35 + 7B framing | 0.136 | 41 / 327 |
+| 7B yes or Laya >= 0.35 | 0.176 | 57 / 370 |
+
+- 7B or Laya - 7B: +0.055 [+0.013, +0.099]
+- 7B or Laya - extractor: +0.068 [+0.011, +0.124]
+- Laya + framing - 7B: +0.015 [-0.035, +0.065]
+- Laya + framing - extractor: +0.027 [-0.027, +0.082]
+
+Selecting with 7B yes or Laya >= 0.35 and asking the 7B for framing is the first setup that is clearly better than both the 7B alone and the extractor. It costs more than the 7B alone (it adds the framing calls). The cheaper Laya + framing arm is not clearly better. Complete-claim F1 is still near 0 (3 of 200).
+
+## 6. Error analysis (120 locked test claims)
+
+Figure: experiments/figures/target_f1.png (target F1 per arm with 95% bootstrap intervals).
+
+270 gold targets are among the candidate actors. Laya labels 251 of them Framing_Neutral (93%), although only 95 are Neutral in gold; its framing is right for 94 (35%). The 7B with the hint is right for 84 of the 179 actors it was asked about (47%).
+
+| Passage (test topics) | Cause -> effect | Actor | Gold | Laya | 7B |
+|---|---|---|---|---|---|
+| "Representatives of the Angolan, Cuban, and South African governments signed the New York Accords, granting Namibia independence and ending the direct participation of foreign troops in the civil war." | signed -> ending | Cuban | Credit | Neutral | Credit |
+| "Part of the Russian garrison was able to retreat ... under the cover of Prussian cavalry" | cover -> retreat | Prussian cavalry | Credit | Neutral | Credit |
+| "Japan's air defenses were powerless to stop the Allied raids." | -> raids | Japan's air defenses | Undermine_Credit | Exonerate_Blame | Neutral, not a target |
+| "The coup ... was postponed one day after the government discovered where the conspirators were planning to assemble." | discovered -> postponed | the conspirators | Exonerate_Blame | Neutral | Blame |
+
+The first two rows are the common fix: a positive outcome that Laya calls Neutral and the 7B, told to judge the effect first, labels Credit. The last two show what remains hard: labels that deny a contribution. The 7B's most common errors are Neutral labelled Blame (15), Credit labelled Blame (12) and Undermine_Credit labelled Blame (12).
+
+## 7. Proposal vs findings
+
+The project set out to show that a lightweight verifier can decide which claims need a larger model, keeping quality while cutting cost. It found a real accuracy gain on target decisions, but not the cost saving.
+
+| Original research question | Finding |
+|---|---|
+| 1. Can a lightweight verifier detect wrong speaker, target, certainty and source-role assignments? | Only partly. Laya alone is the weakest arm (0.055) and labels 93% of gold targets Neutral. Speaker and source errors were fixed by a deterministic narrator rule, not by the verifier. |
+| 2. Can it identify cases where a larger model helps? | Not as a confidence gate: routing led on 30 test claims (0.168 vs 0.121) but lost on 80 new ones (-0.048 [-0.099, -0.004]). Laya's target probability helps as a way to widen the 7B's selection (7B yes or Laya >= 0.35). |
+| 3. Does selective escalation reduce cost at comparable complete-claim quality? | Not shown. Complete-claim F1 is about 0 for every arm. The best target-F1 arm costs more 7B time than the 7B alone; the cheaper arm (70% of the 7B time) is not clearly better. |
+| 4. Does verification preserve correct claims rather than dropping hard ones? | The best arm finds more correct targets (57 vs 23 of 276) by predicting more (370 vs 103), so precision falls (15% vs 22%) while recall rises. Repair versus damage on full claims was not measured. |
+
+Separating missing candidates from wrong decisions, the proposal's suggested first step, held up: 55 of 57 dev gold actors were in the candidate list, so the loss came from decisions, mostly framing.
