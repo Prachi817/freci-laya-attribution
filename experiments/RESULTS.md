@@ -1,4 +1,4 @@
-# Results so far (2026-11-29)
+# Results
 
 English R1 only. Split 36 train / 5 dev / 10 test topics. Extractor Qwen2.5 1.5B, large model Qwen2.5 7B, verifier Laya 0.4.17.
 Raw outputs live in runs/ (not tracked); a copy is in ~/Downloads/freci_results_2026-11-29.tar.gz.
