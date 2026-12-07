@@ -67,3 +67,39 @@ Bootstrap over claims, 2000 resamples, 95% CI:
 
 The router gain from section 2 does not hold: on this larger test the router is worse than the 7B alone, and no arm is clearly better than the extractor.
 Every arm selects too few targets (at most 87 predicted for 178 gold). The 10-claim fsrule15_w8 test (Laya 0.129, 7B 0.061) also did not confirm its dev gain.
+
+## 4. Framing, not selection, is the main loss (2026-12-06)
+
+Dev check on cached answers (oracle6 dev, 25 claims, 57 gold targets): even if every candidate is a target, only 10 gold targets are fully right. 55 of 57 gold actors are in the candidate list and 40 also get source and speaker right, but framing is right for only 15-19. Laya says Framing_Neutral for almost every actor.
+
+New options in freci.targets: `--union t` selects actors with Laya target probability >= t (or a 7B yes) and asks the 7B the framing question for each; `--hint` adds a good-or-bad effect hint to that question; `--skip n` skips the first n claims of the fixed order.
+
+Dev (25 claims), target F1:
+
+| Setup | No hint | Hint |
+|---|---|---|
+| Laya >= 0.4, 7B framing | 0.139 | 0.158 |
+| Laya >= 0.35, 7B framing | 0.153 | 0.169 |
+| 7B yes or Laya >= 0.4, 7B framing | 0.148 | 0.167 |
+| 7B yes or Laya >= 0.35, 7B framing | 0.164 | 0.180 |
+
+Locked on dev: cutoff 0.35 with hint. Main arm Laya >= 0.35 + 7B framing; second arm 7B yes or Laya >= 0.35.
+
+Locked test on the 70 oracle15 test claims not used in section 3 (`--skip 80`), 351 actors, 158 gold targets:
+
+| Arm | Target F1 | Correct / predicted | 7B calls | Seconds |
+|---|---|---|---|---|
+| Extractor | 0.121 | 18 / 139 | 0 | 0 |
+| Laya only | 0.056 | 6 / 58 | 0 | 405 |
+| 7B only | 0.124 | 14 / 68 | 351 | 3735 |
+| Laya router @0.6 | 0.100 | 10 / 43 | 133 | 1819 |
+| Laya >= 0.35 + 7B framing | 0.142 | 26 / 207 | 207 | 2604 |
+| 7B yes or Laya >= 0.35 | 0.165 | 32 / 229 | 229 + 351 | 6569 |
+
+Bootstrap over claims, 2000 resamples, 95% CI:
+- Laya + framing - 7B: +0.019 [-0.043, +0.076]
+- Laya + framing - extractor: +0.021 [-0.047, +0.093]
+- 7B or Laya - 7B: +0.041 [-0.010, +0.095]
+- 7B or Laya - extractor: +0.044 [-0.027, +0.114]
+
+Both new arms rank above every earlier arm on test, as on dev, and find about twice as many correct targets as the 7B alone. No difference is significant. Laya + framing costs 70% of the 7B-only time.

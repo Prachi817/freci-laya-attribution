@@ -31,6 +31,7 @@ QUESTIONS = {
     "target": "Does this claim hold the actor responsible?",
     "framing": "If the actor is a target, how does the claim frame its contribution?",
 }
+HINT = "First decide whether the claim presents the effect as good or bad. Contributing to a bad effect is Blame, to a good effect is Credit; use Framing_Neutral only when the claim takes no side."
 
 
 def train_actor_examples(k=2, cap=720):
@@ -116,8 +117,24 @@ def laya_decider():
     return decide
 
 
-def large_decider(port):
-    model = LocalModel("resolver", port)
+def large_framer(model, hint=False):
+    """Framing question alone; without the hint it repeats the decider's second call."""
+
+    def frame(key, state):
+        r = model.call(
+            key + ("|framing-hint" if hint else "|framing"),
+            TASK,
+            state + "\n" + QUESTIONS["framing"] + (" " + HINT if hint else "") + " " + packed(FRAMING),
+            obj({"answer": enum(list(FRAMING))}),
+            16,
+        )
+        return {"framing": (r["value"] or {}).get("answer", "Framing_Neutral"), "elapsed_ms": r["elapsed_ms"]}
+
+    return frame
+
+
+def large_decider(model):
+    frame = large_framer(model)
 
     def decide(key, state):
         first = model.call(
@@ -130,17 +147,15 @@ def large_decider(port):
         target = (first["value"] or {}).get("answer") == "target"
         framing, elapsed = None, first["elapsed_ms"]
         if target:
-            second = model.call(
-                key + "|framing",
-                TASK,
-                state + "\n" + QUESTIONS["framing"] + " " + packed(FRAMING),
-                obj({"answer": enum(list(FRAMING))}),
-                16,
-            )
-            framing, elapsed = (second["value"] or {}).get("answer", "Framing_Neutral"), elapsed + second["elapsed_ms"]
+            second = frame(key, state)
+            framing, elapsed = second["framing"], elapsed + second["elapsed_ms"]
         return {"target": target, "framing": framing, "elapsed_ms": elapsed}
 
     return decide
+
+
+def p_target(laya):
+    return laya["confidence"] if laya["target"] else 1 - laya["confidence"]
 
 
 def rebuild(case, picks):
@@ -169,14 +184,15 @@ def score(cases, refs, finals):
     return round(f1(tp, fp, fn) or 0, 3), exact
 
 
-def run(port, split, thresholds, examples="none", limit=None):
+def run(port, split, thresholds, examples="none", limit=None, skip=0, union=None, hint=False):
     ws = keyed(rows(WORK / "oracle_inputs.jsonl"), "window_id")
     refs = references(ws, split)
     cases = [c for c in cases_for("oracle") if c["split"] == split and c["prediction"] is not None]
-    if limit:
-        # Fixed random subset, so a shorter run is a prefix of the full one.
-        cases = sorted(cases, key=lambda c: digest(["subset-v1", c["case_id"]]))[:limit]
-    laya, large = laya_decider(), large_decider(port)
+    if limit or skip:
+        # Fixed random order, so a shorter run is a prefix of the full one and skip gives unseen claims.
+        cases = sorted(cases, key=lambda c: digest(["subset-v1", c["case_id"]]))[skip:][:limit]
+    model = LocalModel("resolver", port)
+    laya, large, frame = laya_decider(), large_decider(model), large_framer(model, hint)
     shown = ""
     if examples != "none":
         shown = "Worked examples from other documents:\n\n" + "\n\n".join(train_actor_examples()) + "\n\nNow judge:\n"
@@ -185,14 +201,16 @@ def run(port, split, thresholds, examples="none", limit=None):
         for name, state in states(c):
             key = c["case_id"] + "|" + digest(name)
             # Examples go to the large model only, or to both models.
-            log.append(
-                {
-                    "case_id": c["case_id"],
-                    "actor": name,
-                    "laya": laya(key, shown + state if examples == "both" else state),
-                    "large": large(key, shown + state),
-                }
-            )
+            r = {
+                "case_id": c["case_id"],
+                "actor": name,
+                "laya": laya(key, shown + state if examples == "both" else state),
+                "large": large(key, shown + state),
+            }
+            # The wider selection asks the large model for the framing of every selected actor.
+            if union is not None and (r["large"]["target"] or p_target(r["laya"]) >= union):
+                r["framing"] = frame(key, shown + state)
+            log.append(r)
     write(WORK / ("oracle_targets_" + split + ".jsonl"), log, lines=True)
 
     def arm(route):
@@ -215,6 +233,16 @@ def run(port, split, thresholds, examples="none", limit=None):
     }
     for t in thresholds:
         arms[f"laya_router@{t}"] = arm(lambda r, t=t: r["laya"]["confidence"] < t)
+    if union is not None:
+        both = lambda r: r["large"]["target"] or p_target(r["laya"]) >= union
+        for name, use in [(f"union@{union}", both), (f"laya@{union}+framing", lambda r: p_target(r["laya"]) >= union)]:
+            picks, calls, ms = {c["case_id"]: {} for c in cases}, 0, 0
+            for r in log:
+                picks[r["case_id"]][r["actor"]] = r["framing"]["framing"] if use(r) else None
+                calls += use(r)
+                ms += r["laya"]["elapsed_ms"] + r["large"]["elapsed_ms"] * (use is both) + (r["framing"]["elapsed_ms"] if use(r) else 0)
+            f, exact = score(cases, refs, {c["case_id"]: rebuild(c, picks[c["case_id"]]) for c in cases})
+            arms[name] = {"target_f1": f, "complete": exact, "escalated": calls, "seconds": round(ms / 1000)}
     write(OUT / ("target_decisions_" + split + ".json"), {"split": split, "claims": len(cases), "actors": len(log), "arms": arms})
     for name, a in arms.items():
         print(
@@ -230,5 +258,8 @@ if __name__ == "__main__":
     ap.add_argument("--thresholds", type=float, nargs="*", default=[0.55, 0.65, 0.75])
     ap.add_argument("--examples", choices=["none", "large", "both"], default="none", help="who sees worked per-actor answers from training topics")
     ap.add_argument("--limit", type=int, help="score a fixed random subset of this many claims")
+    ap.add_argument("--skip", type=int, default=0, help="skip this many claims of the fixed order first")
+    ap.add_argument("--union", type=float, help="also select actors with Laya target probability at least this; the large model frames them")
+    ap.add_argument("--hint", action="store_true", help="add the good-or-bad effect hint to the large model's framing question")
     a = ap.parse_args()
-    run(a.port, a.split, a.thresholds, a.examples, a.limit)
+    run(a.port, a.split, a.thresholds, a.examples, a.limit, a.skip, a.union, a.hint)
