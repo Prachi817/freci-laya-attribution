@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1664" height="640" viewBox="0 0 1664 640" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">
+<rect width="1664" height="640" fill="#F7F6F2"/>
+<line x1="660" y1="10" x2="660" y2="524" stroke="#dcdbd5" stroke-width="2"/>
+<text x="660" y="564" font-size="28" fill="#5f6b7a" text-anchor="middle">0.00</text>
+<line x1="860.0" y1="10" x2="860.0" y2="524" stroke="#dcdbd5" stroke-width="2"/>
+<text x="860.0" y="564" font-size="28" fill="#5f6b7a" text-anchor="middle">0.10</text>
+<line x1="1060.0" y1="10" x2="1060.0" y2="524" stroke="#dcdbd5" stroke-width="2"/>
+<text x="1060.0" y="564" font-size="28" fill="#5f6b7a" text-anchor="middle">0.20</text>
+<line x1="1260.0" y1="10" x2="1260.0" y2="524" stroke="#dcdbd5" stroke-width="2"/>
+<text x="1260.0" y="564" font-size="28" fill="#5f6b7a" text-anchor="middle">0.30</text>
+<line x1="1460.0" y1="10" x2="1460.0" y2="524" stroke="#dcdbd5" stroke-width="2"/>
+<text x="1460.0" y="564" font-size="28" fill="#5f6b7a" text-anchor="middle">0.40</text>
+<text x="1110.0" y="608" font-size="28" fill="#5f6b7a" text-anchor="middle">Target F1 (actor, framing, source, speaker all right)</text>
+<line x1="902.8" y1="10" x2="902.8" y2="444" stroke="#14213D" stroke-width="2.5" stroke-dasharray="8 8"/>
+<text x="626" y="51" font-size="32" font-weight="700" fill="#14213D" text-anchor="end">Tuned Laya only</text>
+<line x1="1169.8" y1="40" x2="1467.6" y2="40" stroke="#2a78d6" stroke-width="5" stroke-linecap="round"/>
+<line x1="1169.8" y1="26" x2="1169.8" y2="54" stroke="#2a78d6" stroke-width="5" stroke-linecap="round"/>
+<line x1="1467.6" y1="26" x2="1467.6" y2="54" stroke="#2a78d6" stroke-width="5" stroke-linecap="round"/>
+<circle cx="1315.6" cy="40" r="14" fill="#2a78d6" stroke="#F7F6F2" stroke-width="3"/>
+<text x="1489.6" y="51" font-size="32" font-weight="700" fill="#14213D" paint-order="stroke" stroke="#F7F6F2" stroke-width="10">0.328</text>
+<text x="626" y="139" font-size="32" font-weight="400" fill="#14213D" text-anchor="end">7B yes or tuned Laya ≥ 0.35</text>
+<line x1="1077.4" y1="128" x2="1330.0" y2="128" stroke="#2a78d6" stroke-width="5" stroke-linecap="round"/>
+<line x1="1077.4" y1="114" x2="1077.4" y2="142" stroke="#2a78d6" stroke-width="5" stroke-linecap="round"/>
+<line x1="1330.0" y1="114" x2="1330.0" y2="142" stroke="#2a78d6" stroke-width="5" stroke-linecap="round"/>
+<circle cx="1199.8" cy="128" r="14" fill="#2a78d6" stroke="#F7F6F2" stroke-width="3"/>
+<text x="1352.0" y="139" font-size="32" font-weight="400" fill="#14213D" paint-order="stroke" stroke="#F7F6F2" stroke-width="10">0.270</text>
+<text x="626" y="227" font-size="32" font-weight="400" fill="#14213D" text-anchor="end">7B yes or base Laya ≥ 0.35</text>
+<line x1="919.6" y1="216" x2="1115.4" y2="216" stroke="#8a8984" stroke-width="5" stroke-linecap="round"/>
+<line x1="919.6" y1="202" x2="919.6" y2="230" stroke="#8a8984" stroke-width="5" stroke-linecap="round"/>
+<line x1="1115.4" y1="202" x2="1115.4" y2="230" stroke="#8a8984" stroke-width="5" stroke-linecap="round"/>
+<circle cx="1013.0" cy="216" r="14" fill="#8a8984" stroke="#F7F6F2" stroke-width="3"/>
+<text x="1137.4" y="227" font-size="32" font-weight="400" fill="#14213D" paint-order="stroke" stroke="#F7F6F2" stroke-width="10">0.176</text>
+<text x="626" y="315" font-size="32" font-weight="400" fill="#14213D" text-anchor="end">7B only (baseline)</text>
+<line x1="819.6" y1="304" x2="997.4" y2="304" stroke="#8a8984" stroke-width="5" stroke-linecap="round"/>
+<line x1="819.6" y1="290" x2="819.6" y2="318" stroke="#8a8984" stroke-width="5" stroke-linecap="round"/>
+<line x1="997.4" y1="290" x2="997.4" y2="318" stroke="#8a8984" stroke-width="5" stroke-linecap="round"/>
+<circle cx="902.8" cy="304" r="14" fill="#8a8984" stroke="#F7F6F2" stroke-width="3"/>
+<text x="1019.4" y="315" font-size="32" font-weight="400" fill="#14213D" paint-order="stroke" stroke="#F7F6F2" stroke-width="10">0.121</text>
+<text x="626" y="403" font-size="32" font-weight="400" fill="#14213D" text-anchor="end">Extractor only (baseline)</text>
+<line x1="800.0" y1="392" x2="960.0" y2="392" stroke="#8a8984" stroke-width="5" stroke-linecap="round"/>
+<line x1="800.0" y1="378" x2="800.0" y2="406" stroke="#8a8984" stroke-width="5" stroke-linecap="round"/>
+<line x1="960.0" y1="378" x2="960.0" y2="406" stroke="#8a8984" stroke-width="5" stroke-linecap="round"/>
+<circle cx="877.0" cy="392" r="14" fill="#8a8984" stroke="#F7F6F2" stroke-width="3"/>
+<text x="982.0" y="403" font-size="32" font-weight="400" fill="#14213D" paint-order="stroke" stroke="#F7F6F2" stroke-width="10">0.109</text>
+<text x="626" y="491" font-size="32" font-weight="400" fill="#14213D" text-anchor="end">Base Laya only</text>
+<line x1="713.0" y1="480" x2="834.4" y2="480" stroke="#8a8984" stroke-width="5" stroke-linecap="round"/>
+<line x1="713.0" y1="466" x2="713.0" y2="494" stroke="#8a8984" stroke-width="5" stroke-linecap="round"/>
+<line x1="834.4" y1="466" x2="834.4" y2="494" stroke="#8a8984" stroke-width="5" stroke-linecap="round"/>
+<circle cx="770.2" cy="480" r="14" fill="#8a8984" stroke="#F7F6F2" stroke-width="3"/>
+<text x="856.4" y="491" font-size="32" font-weight="400" fill="#14213D" paint-order="stroke" stroke="#F7F6F2" stroke-width="10">0.055</text>
+</svg>
